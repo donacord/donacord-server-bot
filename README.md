@@ -1,5 +1,5 @@
 # donacord-server-bot
-An extension for [donacord](https://github.com/sparklost/donacord) discord TUI client, that implements bot used in [Donacord server](https://discord.gg/judQSxw5K2).  
+An extension for [donacord](https://github.com/donacord/donacord) discord TUI client, that implements bot used in [Donacord server](https://discord.gg/judQSxw5K2).  
 This extension is intended **for bots only**.  
 
 
@@ -14,11 +14,11 @@ This extension is intended **for bots only**.
 
 
 ## Installing
-See [official extensions documentation](https://github.com/sparklost/donacord/blob/main/docs/extensions.md#installing-extensions) for installing instructions.
+See [official extensions documentation](https://github.com/donacord/donacord/blob/main/docs/extensions.md#installing-extensions) for installing instructions.
 Available options:
 - Git clone into `Extensions` directory located in donacord config directory.
-- Run `donacord -i https://github.com/sparklost/donacord-bot`
-- Or use donacord client-side command `install_extension sparklost/donacord-bot`  
+- Run `donacord -i https://github.com/donacord/donacord-bot`
+- Or use donacord client-side command `install_extension donacord/donacord-bot`  
 
 To use postgresql in termux, first install `postgresql`, `cmake` and `clang`. Then install this extension.  
 If running on termux, and get error `No module named _sysconfigdata__linux_arm-linux-androideabi` then run `patch_sysconfigdata.sh` script.
