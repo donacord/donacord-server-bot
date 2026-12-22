@@ -15,7 +15,7 @@ import stats
 
 # extra deps: psycopg[binary,pool]
 EXT_NAME = "Donacord Server Bot"
-EXT_VERSION = "0.2.9"
+EXT_VERSION = "0.2.10"
 EXT_DONACORD_VERSION = "1.6.1"
 EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
 EXT_SOURCE = "https://github.com/donacord/donacord-server-bot"
@@ -58,6 +58,7 @@ class Extension:
         ty_noun = app.config.get("ext_donacord_server_bot_thankyou_noun", "mooncake")
         self.ty_noun = ty_noun.replace("%s", "")
         self.ty_noun_p = ty_noun.replace("%s", "s")
+        self.use_character = app.config.get("ext_donacord_server_bot_character", True)
 
         if self.help_text and os.path.exists(os.path.expanduser(self.help_text)):
             with open(os.path.expanduser(self.help_text), "r", encoding="utf-8") as f:
@@ -112,6 +113,8 @@ class Extension:
             logger.warning("Manage-server commands will not work on non-source runtime")
 
         threading.Thread(target=self.bot, daemon=True).start()
+        if self.use_character:
+            self.app.ext_server_bot = self
 
 
     def battery_watcher(self):
@@ -151,7 +154,11 @@ class Extension:
     def presence_rotator(self):
         """Change random presence after given interval"""
         while self.run:
-            status_text = random.choice(self.status_text)
+            statuses = list(self.status_text)
+            character = getattr(self.app, "ext_character_bot", None) if self.use_character else None
+            if character:
+                statuses += character.statuses()
+            status_text = random.choice(statuses)
             self.app.my_activities = [{"name": status_text, "type": 0}]
             self.app.gateway.update_presence(
                 self.app.my_status["status"],
@@ -252,6 +259,19 @@ class Extension:
             if not name:
                 name = mention.get("username")
             self.app.discord.send_message(data["channel_id"], f"**{name}** received a *thank you* {self.ty_noun}!")
+            character = getattr(self.app, "ext_character_bot", None) if self.use_character else None
+            if character:
+                character.item_event(data["channel_id"], user_id, mention["id"], data["id"], 1)
+
+
+    def give_item(self, giver_id, receiver_id, receiver_name, channel_id):
+        """Give one item from giver to receiver, used by donacord-character-bot extension"""
+        if (self.ty_db.get_value(giver_id) or 0) < 1:
+            return False
+        self.ty_db.decrement(giver_id)
+        self.ty_db.increment(receiver_id)
+        self.app.discord.send_message(channel_id, f"**{receiver_name}** received a *thank you* {self.ty_noun}!")
+        return True
 
 
     def bot(self):
@@ -373,6 +393,9 @@ class Extension:
                         if user_id != self.admin_id:
                             self.ty_db.decrement(user_id, amount=give_num)
                         self.ty_db.increment(user_id_take, amount=give_num)
+                        character = getattr(self.app, "ext_character_bot", None) if self.use_character else None
+                        if character:
+                            character.item_event(interaction.get("channel_id"), user_id, user_id_take, None, give_num)
                         response = {"content": f"**{name_take}** received *{give_num} {self.ty_noun if give_num == 1 else self.ty_noun_p}* as a gift from **{name_give}**"}
                     else:
                         response = {"content": f"Sorry, you have no more {self.ty_noun_p} 😭."}
