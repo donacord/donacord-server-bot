@@ -15,7 +15,7 @@ import stats
 
 # extra deps: psycopg[binary,pool]
 EXT_NAME = "Donacord Server Bot"
-EXT_VERSION = "0.2.10"
+EXT_VERSION = "0.2.11"
 EXT_DONACORD_VERSION = "1.6.1"
 EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
 EXT_SOURCE = "https://github.com/donacord/donacord-server-bot"
@@ -160,11 +160,13 @@ class Extension:
                 statuses += character.statuses()
             status_text = random.choice(statuses)
             self.app.my_activities = [{"name": status_text, "type": 0}]
-            self.app.gateway.update_presence(
-                self.app.my_status["status"],
-                activities=self.app.my_activities,
-                afk=self.app.my_status["afk"],
-            )
+            character_bot = getattr(self.app, "ext_character_bot", None)
+            if not (character_bot and character_bot.is_asleep()):
+                self.app.gateway.update_presence(
+                    self.app.my_status["status"],
+                    activities=self.app.my_activities,
+                    afk=self.app.my_status["afk"],
+                )
             time.sleep(self.status_interval)
 
 
