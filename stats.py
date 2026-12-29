@@ -1,9 +1,59 @@
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import time
+
+if sys.platform.startswith("android"):
+    sys.platform = "linux"
+if "bsd" in sys.platform:
+    sys.platform = "linux"
+
+if sys.platform != "linux":
+    import psutil
+
+
+def get_ram_stats():
+    """Get private, resident and peak RAM usage in MB"""
+    if sys.platform == "linux":
+        stats = {}
+        for path in ("/proc/self/status", "/proc/self/smaps_rollup"):
+            with open(path, encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith(("VmRSS:", "VmHWM:", "Private_Dirty:")):
+                        key, value = line.split()[:2]
+                        stats[key.rstrip(":")] = int(value) / 1024
+        private_mb = stats.get("Private_Dirty", 0)
+        return private_mb, stats.get("VmRSS", 0), stats.get("VmHWM", 0)
+    process = psutil.Process()
+    info = process.memory_full_info()
+    peak = info.peak_wset if sys.platform == "win32" else 0
+    private = getattr(info, "uss", 0)
+    return private / 1048576, info.rss / 1048576, peak / 1048576
+
+
+class CPUUsage:
+    """CPU usage measurement class."""
+
+    def __init__(self):
+        self.last_cpu = time.process_time()
+        self.last_wall = time.perf_counter()
+        self.cpu_count = os.cpu_count() or 1
+
+    def get(self):
+        """Get average CPU usage normalized across all CPU cores."""
+        now_cpu = time.process_time()
+        now_wall = time.perf_counter()
+        elapsed_cpu = now_cpu - self.last_cpu
+        elapsed_wall = now_wall - self.last_wall
+        self.last_cpu = now_cpu
+        self.last_wall = now_wall
+        if elapsed_wall <= 0:
+            return 0.0
+        return (elapsed_cpu / elapsed_wall) * 100 / self.cpu_count
+
 
 
 def get_system_stats(ping_address="1.1.1.1", ping_count=3):

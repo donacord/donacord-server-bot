@@ -15,7 +15,7 @@ import stats
 
 # extra deps: psycopg[binary,pool]
 EXT_NAME = "Donacord Server Bot"
-EXT_VERSION = "0.2.10"
+EXT_VERSION = "0.2.11"
 EXT_DONACORD_VERSION = "1.6.1"
 EXT_DESCRIPTION = "Custom discord bot for official Donacord server"
 EXT_SOURCE = "https://github.com/donacord/donacord-server-bot"
@@ -103,6 +103,7 @@ class Extension:
         self.cooldown = {}
         self.members_nonce = None
         self.start_time = int(time.time())
+        self.cpu_usage = utils.CPUUsage()
 
         if utils.detect_runtime() == "source":
             main_module = sys.modules.get("__main__")
@@ -327,7 +328,12 @@ class Extension:
                 elif command_name == "client-stats":
                     response = {"content": "Gathering data..."}
                     self.app.discord.bot_respond_interaction(5, response, interaction_id, interaction_token)   # DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE
-                    gateway_events_per_h, gateway_msg_per_h, gateway_ping_time, messages_buffer_size, _ = self.app.gateway.get_stats()
+                    self.cpu_usage.get()
+                    time.sleep(1)
+                    cpu_usage = self.cpu_usage.get()
+                    ram_priv, ram_rss, ram_peak = utils.get_ram_stats()
+                    thread_count = threading.active_count()
+                    g_events_per_h, g_msg_per_h, g_ping_time, msg_buffer_size, members_count, g_uptime, reconnects = self.gateway.get_stats()
                     total_requests, api_ping_time = self.app.discord.get_stats()
                     deleted_msg_count = 0
                     for channel in self.app.deleted_cache:
@@ -339,10 +345,17 @@ class Extension:
                     pfps_count, pfps_size = utils.get_dir_size(os.path.expanduser(peripherals.cache_path), mb=True)
                     text = f"Donacord: `{peripherals.VERSION}`; Python: `{sys.version.split(" ")[0]}`"
                     text += f"Run time: `{formatter.format_seconds(int(time.time()) - self.app.start_time, nice=True)}1`\n"
-                    text += f"Gateway events/h: `{gateway_events_per_h}`\n"
-                    text += f"Gateway messages/h: `{gateway_msg_per_h}`\n"
-                    text += f"Gateway ping time: `{gateway_ping_time}s`\n"
-                    text += f"Message buffer size: `{messages_buffer_size}`\n"
+                    text += f"CPU usage: `{round(cpu_usage, 3)}%`\n"
+                    text += f"RAM Private: `{round(ram_priv, 2)} MB`\n"
+                    text += f"RAM RSS: `{round(ram_rss, 2)}` MB\n"
+                    text += f"RAM RSS Peak: `{round(ram_peak, 2)} MB`\n"
+                    text += f"Threads count: `{thread_count}`\n"
+                    text += f"Gateway uptime: `{g_uptime}`\n"
+                    text += f"Gateway reconnects: `{reconnects}`\n"
+                    text += f"Gateway events/h: `{g_events_per_h}`\n"
+                    text += f"Gateway messages/h: `{g_msg_per_h}`\n"
+                    text += f"Gateway ping time: `{g_ping_time}s`\n"
+                    text += f"Message buffer size: `{msg_buffer_size}`\n"
                     text += f"Total API requests: `{total_requests}`\n"
                     text += f"API response time: `{api_ping_time}s`\n"
                     self.app.discord.bot_edit_interaction({"content": text.strip()}, interaction_token)
