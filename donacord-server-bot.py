@@ -350,7 +350,7 @@ class Extension:
                     text += f"RAM RSS: `{round(ram_rss, 2)}` MB\n"
                     text += f"RAM RSS Peak: `{round(ram_peak, 2)} MB`\n"
                     text += f"Threads count: `{thread_count}`\n"
-                    text += f"Gateway uptime: `{g_uptime}`\n"
+                    text += f"Gateway uptime: `{formatter.format_seconds(g_uptime, nice=True)}`\n"
                     text += f"Gateway reconnects: `{reconnects}`\n"
                     text += f"Gateway events/h: `{g_events_per_h}`\n"
                     text += f"Gateway messages/h: `{g_msg_per_h}`\n"
