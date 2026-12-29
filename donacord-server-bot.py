@@ -333,7 +333,7 @@ class Extension:
                     cpu_usage = self.cpu_usage.get()
                     ram_priv, ram_rss, ram_peak = utils.get_ram_stats()
                     thread_count = threading.active_count()
-                    g_events_per_h, g_msg_per_h, g_ping_time, msg_buffer_size, members_count, g_uptime, reconnects = self.gateway.get_stats()
+                    g_events_per_h, g_msg_per_h, g_ping_time, msg_buffer_size, members_count, g_uptime, reconnects = self.app.gateway.get_stats()
                     total_requests, api_ping_time = self.app.discord.get_stats()
                     deleted_msg_count = 0
                     for channel in self.app.deleted_cache:
