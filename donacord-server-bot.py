@@ -343,7 +343,7 @@ class Extension:
                         for channel in guild["channels"]:
                             summaries_count += len(channel["summaries"])
                     pfps_count, pfps_size = utils.get_dir_size(os.path.expanduser(peripherals.cache_path), mb=True)
-                    text = f"Donacord: `{peripherals.VERSION}`; Python: `{sys.version.split(" ")[0]}`"
+                    text = f"Donacord: `{peripherals.VERSION}`; Python: `{sys.version.split(" ")[0]}`\n"
                     text += f"Run time: `{formatter.format_seconds(int(time.time()) - self.app.start_time, nice=True)}1`\n"
                     text += f"CPU usage: `{round(cpu_usage, 3)}%`\n"
                     text += f"RAM Private: `{round(ram_priv, 2)} MB`\n"
